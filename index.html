@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Custom shammy builder</title>
-<meta name="claude:search" content="A prototype builder for custom bowling ball shammies. You spin a 3D shammy like a product viewer, pick its shape, finish and colours, then upload images, add text and shapes to the front and the back, and place them with grid snapping in a layer editor. It opens in a simple mode, with an advanced mode for layers, exact sizes and blending. A white product stage sits beside a dark design workspace. Also called a shammy pad customizer or product configurator.">
+<meta name="claude:search" content="A prototype builder for custom bowling ball shammies. You spin a 3D shammy like a product viewer, pick its shape, finish and colours, then upload images, add text and shapes, and place them with grid snapping in a layer editor. It opens in a simple mode, with an advanced mode for layers, exact sizes and blending. A white product stage sits beside a dark design workspace. Also called a shammy pad customizer or product configurator.">
 <link href="https://fonts.googleapis.com/css2?family=Anton&family=Barlow+Condensed:wght@700&family=Bebas+Neue&family=Orbitron:wght@700&family=Oswald:wght@700&family=Pacifico&family=Permanent+Marker&family=Roboto:wght@400;500;700&display=swap" rel="stylesheet">
 <style>
 :root{color-scheme:light dark;--stage:light-dark(#fff,#1b1d21);--stage2:light-dark(#e6e4df,#0d0e10);--ink:light-dark(#0f1114,#eceef2);--soft:light-dark(#5b616b,#a3a9b4);--rule:light-dark(#d9d7d2,#33373e);--chip:light-dark(#f1efeb,#272a30);--blue:#2349e8;--hot:#ff5a1f;--ws:#15171a;--panel:#1e2125;--line:#33373e;--txt:#e9ebef;--mut:#9aa1ad}
@@ -22,7 +22,7 @@ h1{font:italic 700 32px/1.05 Oswald,Roboto,sans-serif;text-transform:uppercase;m
 header p{margin:0;color:var(--soft);font-size:15px;flex:1 1 180px}
 header div{display:flex;flex-wrap:wrap;gap:8px}
 body[data-mode=simple] .adv,body[data-mode=advanced] .simp{display:none!important}
-.mode.mode{display:flex;gap:0;flex-wrap:nowrap}.mode.mode button{border-radius:8px 0 0 8px}.mode.mode button+button{border-radius:0 8px 8px 0;margin-left:-1px}.mode button:focus-visible{position:relative}
+.mode{gap:0;flex-wrap:nowrap}.mode button{border-radius:8px 0 0 8px}.mode button+button{border-radius:0 8px 8px 0;margin-left:-1px}.mode button:focus-visible{position:relative}
 main{display:grid;grid-template-columns:minmax(0,1fr)}
 .stage{color-scheme:light;color:var(--ink);display:flex;flex-direction:column;background:radial-gradient(120% 90% at 50% 38%,var(--stage) 35%,var(--stage2))}
 .view{position:relative;flex:1;min-height:clamp(300px,60vw,460px)}
@@ -98,8 +98,8 @@ svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-l
       <p id="nogl" hidden>The 3D preview needs WebGL, which this browser has turned off. The editor still works.</p>
     </div>
     <div class="vbar">
-      <button id="vFront" aria-pressed="true">Front</button>
-      <button id="vBack" aria-pressed="false">Back</button>
+      <button id="vFront">Front</button>
+      <button id="vBack">Back</button>
       <button id="vAuto" class="adv" aria-pressed="true">Auto-spin</button>
       <button id="vPlace" aria-pressed="false">Place on shammy</button>
     </div>
@@ -113,15 +113,13 @@ svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-l
   </section>
   <section class="ed" aria-label="Design editor">
     <div class="tools">
-      <div class="mode" role="group" aria-label="Side to edit"><button id="eFront" aria-pressed="true">Edit front</button><button id="eBack" aria-pressed="false">Edit back</button></div>
-      <i></i>
       <button id="addImg" class="pri">Upload image</button>
       <input type="file" id="file" accept="image/*" multiple hidden>
       <button id="addText">Add text</button>
       <button id="addRect" class="adv">Rectangle</button>
       <button id="addEll" class="adv">Ellipse</button>
       <i></i>
-      <button id="aWrap">Wrap side</button>
+      <button id="aWrap">Wrap face</button>
       <button id="aFit">Fit inside</button>
       <button id="aCenter">Center</button>
       <i class="adv"></i>
@@ -174,15 +172,13 @@ const FONTS=['Anton','Barlow Condensed','Bebas Neue','Orbitron','Oswald','Pacifi
 const WT={'Barlow Condensed':700,Orbitron:700,Oswald:700};
 const BLENDS=[['source-over','Normal'],['multiply','Multiply'],['screen','Screen'],['overlay','Overlay'],['lighten','Lighten'],['darken','Darken']];
 const PAL={face:['#14161b','#ffffff','#2349e8','#0e7c86','#7a1626','#e2262b','#f2b90f'],back:['#14161b','#1c2f8f','#0e7c86','#7a1626','#6b6f76','#c9b79a'],stitch:['#19b5ff','#39e58c','#ffffff','#14161b','#ff5a1f','#f2c230']};
-let S={uid:0,shape:'round',finish:'leather',face:'#14161b',back:'#14161b',stitch:'#19b5ff',side:'front',layers:[],backLayers:[],sel:null};
+let S={uid:0,shape:'round',finish:'leather',face:'#14161b',back:'#14161b',stitch:'#19b5ff',layers:[],sel:null};
 const EZ={grid:true,snap:true,step:.25,safe:true},E=()=>V.mode==='simple'?EZ:V;
 let V={mode:'simple',grid:true,snap:true,step:.5,safe:true,place:false,auto:!matchMedia('(prefers-reduced-motion:reduce)').matches};
 const images={};
 let PTS=[],STITCH=[],SAFE=[],built=null,hist=[],hi=-1,drag=null,guides={x:null,y:null},propsFor=null,dl=null;
 const sh=()=>SHAPES[S.shape];
-const ly=(k=S.side)=>k==='back'?S.backLayers:S.layers;
-const every=()=>[...S.layers,...S.backLayers];
-const cur=()=>ly().find(L=>L.id===S.sel)||null;
+const cur=()=>S.layers.find(L=>L.id===S.sel)||null;
 
 const mc=document.createElement('canvas').getContext('2d');
 const fnt=L=>`${WT[L.font]||400} ${L.size}px "${L.font}", sans-serif`;
@@ -202,8 +198,7 @@ function sample(){
   S.sel=S.layers[2].id}
 
 // ---------- painting ----------
-const mkArt=()=>{const c=document.createElement('canvas');return{c,x:c.getContext('2d'),tex:null}},SIDES=['front','back'],A={front:mkArt(),back:mkArt()};
-let all=true;
+const art=document.createElement('canvas'),actx=art.getContext('2d');
 const ov=document.createElement('canvas'),octx=ov.getContext('2d');
 const board=$('#board'),bctx=board.getContext('2d');
 let ts=1,vs=1,ox=0,oy=0;
@@ -217,9 +212,9 @@ function drawLayer(c,L){
   else{c.beginPath();if(L.type==='ellipse')c.ellipse(0,0,L.w/2,L.h/2,0,0,TAU);else c.rect(-L.w/2,-L.h/2,L.w,L.h);
     if(L.fillOn){c.fillStyle=L.fill;c.fill()}if(L.sw>0){c.lineWidth=L.sw;c.strokeStyle=L.stroke;c.stroke()}}
   c.restore()}
-function paintFace(c,stitch,k){
-  c.globalAlpha=1;c.globalCompositeOperation='source-over';c.fillStyle=k==='back'?S.back:S.face;c.fillRect(0,0,sh().W,sh().H);
-  ly(k).forEach(L=>drawLayer(c,L));
+function paintFace(c,stitch){
+  c.globalAlpha=1;c.globalCompositeOperation='source-over';c.fillStyle=S.face;c.fillRect(0,0,sh().W,sh().H);
+  S.layers.forEach(L=>drawLayer(c,L));
   if(!stitch)return;
   c.save();c.lineCap='round';c.setLineDash([17,12]);c.lineWidth=6;c.strokeStyle='rgba(0,0,0,.35)';c.translate(1.5,2.5);poly(c,STITCH);c.stroke();
   c.translate(-1.5,-2.5);c.lineWidth=4.5;c.strokeStyle=S.stitch;poly(c,STITCH);c.stroke();c.restore()}
@@ -247,7 +242,7 @@ function drawOverlay(c,px){
       [[-1,-1],[1,-1],[1,1],[-1,1]].forEach(([a,b])=>{c.beginPath();c.rect(a*L.w/2-6*px,b*L.h/2-6*px,12*px,12*px);c.fill();c.stroke()})}}
   c.restore()}
 function paintBoard(){
-  const s=sh(),art=A[S.side].c,dpr=Math.min(devicePixelRatio||1,2),w=board.clientWidth,h=board.clientHeight;if(!w||!h)return;
+  const s=sh(),dpr=Math.min(devicePixelRatio||1,2),w=board.clientWidth,h=board.clientHeight;if(!w||!h)return;
   if(board.width!==Math.round(w*dpr)||board.height!==Math.round(h*dpr)){board.width=Math.round(w*dpr);board.height=Math.round(h*dpr)}
   const c=bctx;c.setTransform(1,0,0,1,0,0);c.clearRect(0,0,board.width,board.height);
   vs=Math.min((w-72)/s.W,(h-84)/s.H);ox=(w-s.W*vs)/2;oy=(h-s.H*vs)/2+6;
@@ -259,14 +254,14 @@ function paintBoard(){
 const px3=()=>sh().H/Math.max(120,$('#view').clientHeight*.68);
 let raf=0;
 function redraw(){if(raf)return;raf=requestAnimationFrame(()=>{raf=0;
-  (all?SIDES:[S.side]).forEach(k=>{const a=A[k];let im=a.c;a.x.setTransform(ts,0,0,ts,0,0);paintFace(a.x,true,k);
-    if(V.place&&k===S.side){im=ov;octx.setTransform(1,0,0,1,0,0);octx.drawImage(a.c,0,0);octx.setTransform(ts,0,0,ts,0,0);drawOverlay(octx,px3())}
-    if(a.tex){a.tex.image=im;a.tex.needsUpdate=true}});all=false;dirty=true;
+  actx.setTransform(ts,0,0,ts,0,0);paintFace(actx,true);
+  if(V.place){octx.setTransform(1,0,0,1,0,0);octx.drawImage(art,0,0);octx.setTransform(ts,0,0,ts,0,0);drawOverlay(octx,px3())}
+  if(tex){tex.image=V.place?ov:art;tex.needsUpdate=true;dirty=true}
   paintBoard()})}
 
 // ---------- 3D viewer ----------
 const cv=$('#view');
-let R=null,scene,cam,grp,front,back,edge,mFront,mBack,mEdge,grain,suede,shadow,rc,dirty=true;
+let R=null,scene,cam,grp,front,back,edge,tex=null,mFront,mBack,mEdge,grain,suede,shadow,rc,dirty=true;
 let yaw=-.55,pitch=.1,vy=0,ty=null,sd=null,last=0,vw=0,vh=0;
 function noise(lo){const c=document.createElement('canvas');c.width=c.height=512;const x=c.getContext('2d'),d=x.createImageData(512,512);
   for(let i=0;i<d.data.length;i+=4){d.data[i]=d.data[i+1]=d.data[i+2]=lo+Math.random()*(255-lo);d.data[i+3]=255}
@@ -281,7 +276,7 @@ function init3d(){
     [[-2.5,3.5,5,.62],[3,1,-4,.4],[-3,2,-5,.5]].forEach(([x,y,z,i])=>{const l=new THREE.DirectionalLight(0xffffff,i);l.position.set(x,y,z);scene.add(l)});
     grain=noise(120);suede=noise(175);
     mFront=new THREE.MeshStandardMaterial({roughness:.58,metalness:0,bumpMap:grain,bumpScale:.002});
-    mBack=new THREE.MeshStandardMaterial({roughness:1,metalness:0,bumpMap:suede,bumpScale:.006});
+    mBack=new THREE.MeshStandardMaterial({roughness:1,metalness:0,map:suede,bumpMap:suede,bumpScale:.004});
     mEdge=new THREE.MeshStandardMaterial({roughness:1,metalness:0});
     const sc=document.createElement('canvas');sc.width=sc.height=128;const x=sc.getContext('2d'),gr=x.createRadialGradient(64,64,4,64,64,64);
     gr.addColorStop(0,'rgba(0,0,0,.42)');gr.addColorStop(1,'rgba(0,0,0,0)');x.fillStyle=gr;x.fillRect(0,0,128,128);
@@ -309,12 +304,12 @@ function build3d(){
   for(let j=0;j<n;j++)for(let i=0;i<m;i++){const a=j*(m+1)+i,b=((j+1)%n)*(m+1)+i;ei.push(a,a+1,b,b,a+1,b+1)}
   const eg=new THREE.BufferGeometry();eg.setAttribute('position',new THREE.Float32BufferAttribute(ep,3));eg.setIndex(ei);eg.computeVertexNormals();
   edge=new THREE.Mesh(eg,mEdge);grp.add(front,back,edge);
-  SIDES.forEach(k=>{const a=A[k],mt=k==='back'?mBack:mFront;if(a.tex)a.tex.dispose();a.tex=new THREE.CanvasTexture(a.c);a.tex.encoding=THREE.sRGBEncoding;a.tex.anisotropy=R.capabilities.getMaxAnisotropy();mt.map=a.tex;mt.needsUpdate=true});
+  if(tex)tex.dispose();tex=new THREE.CanvasTexture(art);tex.encoding=THREE.sRGBEncoding;tex.anisotropy=R.capabilities.getMaxAnisotropy();mFront.map=tex;mFront.needsUpdate=true;
   shadow.position.y=-s.H*K/2-.2;fitCam()}
 function fitCam(){if(!R)return;const s=sh(),t=Math.tan(cam.fov*Math.PI/360);cam.position.set(0,.3,Math.max(s.H*K/2/t,s.W*K/2/(t*cam.aspect))*1.42);cam.lookAt(0,-.1,0);cam.updateProjectionMatrix();dirty=true}
 function skin(){
-  all=true;if(!R)return;const col=h=>new THREE.Color(h).convertSRGBToLinear();
-  mEdge.color=col(S.back);
+  if(!R)return;const col=h=>new THREE.Color(h).convertSRGBToLinear();
+  mBack.color=col(S.back);mEdge.color=col(S.back);
   const su=S.finish==='suede';mFront.roughness=su?1:.58;mFront.bumpMap=su?suede:grain;mFront.bumpScale=su?.006:.002;dirty=true}
 function frame(t){
   requestAnimationFrame(frame);const dt=Math.min(.05,(t-last)/1000||0);last=t;
@@ -326,13 +321,11 @@ function frame(t){
   if(!dirty)return;dirty=false;
   grp.rotation.set(pitch,yaw,0);shadow.scale.set(sh().W*K*(.22+.95*Math.abs(Math.cos(yaw))),.6,1);R.render(scene,cam)}
 function turn(base){ty=base+Math.round((yaw-base)/TAU)*TAU;vy=0}
-function face(){turn(S.side==='back'?Math.PI:0)}
-function setSide(k){V.auto=false;if(S.side!==k){S.side=k;S.sel=null;drag=null;all=true;if(hi>=0)hist[hi]=JSON.stringify(S);save()}face();ui();redraw()}
-function ray(e,k=S.side){const r=cv.getBoundingClientRect();rc.setFromCamera({x:(e.clientX-r.left)/r.width*2-1,y:1-(e.clientY-r.top)/r.height*2},cam);
-  const h=rc.intersectObject(k==='back'?back:front)[0];return h&&h.uv?[h.uv.x*sh().W,(1-h.uv.y)*sh().H]:null}
+function ray(e){const r=cv.getBoundingClientRect();rc.setFromCamera({x:(e.clientX-r.left)/r.width*2-1,y:1-(e.clientY-r.top)/r.height*2},cam);
+  const h=rc.intersectObject(front)[0];return h&&h.uv?[h.uv.x*sh().W,(1-h.uv.y)*sh().H]:null}
 cv.addEventListener('pointerdown',e=>{
   if(!R)return;cv.setPointerCapture(e.pointerId);$('#hint').hidden=true;
-  if(V.place){const p=ray(e),o=S.side==='back'?'front':'back';if(!p&&ray(e,o))return setSide(o);if(p&&edDown(p,px3())){sd={edit:1};return}}
+  if(V.place){const p=ray(e);if(p&&edDown(p,px3())){sd={edit:1};return}}
   sd={x:e.clientX,y:e.clientY,t:performance.now()};ty=null;vy=0;cv.style.cursor='grabbing'});
 cv.addEventListener('pointermove',e=>{
   if(!sd)return;if(sd.edit){const p=ray(e);if(p)edMove(p,e);return}
@@ -346,7 +339,7 @@ const loc=(L,p)=>{const a=-L.rot*Math.PI/180,dx=p[0]-L.x,dy=p[1]-L.y;return[dx*M
 const wor=(L,q)=>{const a=L.rot*Math.PI/180;return[L.x+q[0]*Math.cos(a)-q[1]*Math.sin(a),L.y+q[0]*Math.sin(a)+q[1]*Math.cos(a)]};
 function hitHandle(L,p,px){const q=loc(L,p),t=13*px;if(Math.hypot(q[0],q[1]+L.h/2+28*px)<t*1.2)return'rot';
   for(const[a,b]of[[-1,-1],[1,-1],[1,1],[-1,1]])if(Math.abs(q[0]-a*L.w/2)<t&&Math.abs(q[1]-b*L.h/2)<t)return[a,b];return null}
-function hitLayer(p,px){const Y=ly();for(let i=Y.length-1;i>=0;i--){const L=Y[i];if(!L.vis||L.lock)continue;const q=loc(L,p);
+function hitLayer(p,px){for(let i=S.layers.length-1;i>=0;i--){const L=S.layers[i];if(!L.vis||L.lock)continue;const q=loc(L,p);
   const hw=Math.max(L.w/2,8*px),hh=Math.max(L.h/2,8*px),t=L.sw/2+9*px;
   if(Math.abs(q[0])>hw+(L.fillOn===false?t:0)||Math.abs(q[1])>hh+(L.fillOn===false?t:0))continue;
   if(L.type==='ellipse'){const r=Math.hypot(q[0]/hw,q[1]/hh),e=t/Math.min(hw,hh);if(L.fillOn?r>1:Math.abs(r-1)>e)continue}
@@ -386,18 +379,18 @@ board.addEventListener('dblclick',()=>{const L=cur();if(L&&L.type==='text'){cons
 
 function scaleBy(L,f){L.w*=f;L.h*=f;if(L.type==='text'){L.size*=f;fitText(L)}}
 function act(a){
-  const L=cur(),s=sh(),Y=ly();if(!L)return toast('Select something on the design first.');const i=Y.indexOf(L);
+  const L=cur(),s=sh();if(!L)return toast('Select something on the design first.');const i=S.layers.indexOf(L);
   if(a==='wrap'||a==='fit'){L.rot=0;L.x=s.W/2;L.y=s.H/2;
     if(a==='wrap'&&L.type!=='image'&&L.type!=='text'){L.w=s.W;L.h=s.H}
     else scaleBy(L,a==='wrap'&&L.type==='image'?Math.max(s.W/L.w,s.H/L.h):Math.min(s.W*.8/L.w,s.H*.8/L.h))}
   else if(a==='center'){L.x=s.W/2;L.y=s.H/2}
   else if(a==='flipx')L.fx*=-1;else if(a==='flipy')L.fy*=-1;
-  else if(a==='dup'){const c=Object.assign(JSON.parse(JSON.stringify(L)),{id:'L'+(++S.uid),name:L.name+' copy',x:L.x+E().step*UPI,y:L.y+E().step*UPI});Y.splice(i+1,0,c);S.sel=c.id}
-  else if(a==='del'){Y.splice(i,1);S.sel=null}
-  else if(a==='up'&&i<Y.length-1){Y.splice(i,1);Y.splice(i+1,0,L)}
-  else if(a==='down'&&i>0){Y.splice(i,1);Y.splice(i-1,0,L)}
+  else if(a==='dup'){const c=Object.assign(JSON.parse(JSON.stringify(L)),{id:'L'+(++S.uid),name:L.name+' copy',x:L.x+E().step*UPI,y:L.y+E().step*UPI});S.layers.splice(i+1,0,c);S.sel=c.id}
+  else if(a==='del'){S.layers.splice(i,1);S.sel=null}
+  else if(a==='up'&&i<S.layers.length-1){S.layers.splice(i,1);S.layers.splice(i+1,0,L)}
+  else if(a==='down'&&i>0){S.layers.splice(i,1);S.layers.splice(i-1,0,L)}
   commit();redraw()}
-function add(L){ly().push(L);S.sel=L.id;commit();redraw()}
+function add(L){S.layers.push(L);S.sel=L.id;commit();redraw()}
 function addFile(f){
   if(!f||!/^image\//.test(f.type))return;const fr=new FileReader;
   fr.onload=()=>{const im=new Image;im.onerror=()=>toast('That image could not be read.');
@@ -412,16 +405,16 @@ function addFile(f){
 // ---------- history and saving ----------
 let saveT=0;
 function save(){clearTimeout(saveT);saveT=setTimeout(()=>{const pack=im=>JSON.stringify({S,V,images:im});
-  const used={};every().forEach(L=>{if(L.img&&images[L.img])used[L.img]={src:images[L.img].src}});
+  const used={};S.layers.forEach(L=>{if(L.img&&images[L.img])used[L.img]={src:images[L.img].src}});
   try{localStorage.setItem(KEY,pack(used))}catch(_){try{localStorage.setItem(KEY,pack({}))}catch(_){}}},400)}
 function commit(){const s=JSON.stringify(S);if(hist[hi]!==s){hist=hist.slice(0,hi+1);hist.push(s);if(hist.length>80)hist.shift();hi=hist.length-1}save();ui()}
-function go(d){if(hi+d<0||hi+d>=hist.length)return;hi+=d;const was=S.side;S=JSON.parse(hist[hi]);afterLoad();if(S.side!==was)face();save()}
+function go(d){if(hi+d<0||hi+d>=hist.length)return;hi+=d;S=JSON.parse(hist[hi]);afterLoad();save()}
 function rebuild(){
   const s=sh();PTS=s.pts();STITCH=s.pts(.2*UPI);SAFE=s.pts(.4*UPI);built=S.shape;
-  ts=1536/Math.max(s.W,s.H);SIDES.map(k=>A[k].c).concat(ov).forEach(c=>{c.width=Math.round(s.W*ts);c.height=Math.round(s.H*ts)});
+  ts=1536/Math.max(s.W,s.H);art.width=ov.width=Math.round(s.W*ts);art.height=ov.height=Math.round(s.H*ts);
   build3d();skin();redraw()}
 function afterLoad(){if(S.shape!==built)rebuild();else{skin();redraw()}propsFor=null;ui()}
-function setShape(k){if(k===S.shape)return;const o=sh(),n=SHAPES[k];every().forEach(L=>{L.x+=(n.W-o.W)/2;L.y+=(n.H-o.H)/2});S.shape=k;rebuild();commit()}
+function setShape(k){if(k===S.shape)return;const o=sh(),n=SHAPES[k];S.layers.forEach(L=>{L.x+=(n.W-o.W)/2;L.y+=(n.H-o.H)/2});S.shape=k;rebuild();commit()}
 
 // ---------- panels ----------
 const IC={eye:'<svg viewBox="0 0 24 24"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>',
@@ -455,25 +448,24 @@ function propsHTML(L){
   if(L.type==='text')h+=`<label class="full">Text<textarea id="p-text" data-k="text" rows="2">${esc(L.text)}</textarea></label><label class="full">Font<select id="p-font" data-k="font">${FONTS.map(f=>`<option${f===L.font?' selected':''}>${f}</option>`).join('')}</select></label>`+col('color','Colour')+col('stroke','Outline colour')+num('sw','Outline width',1);
   if(shape)h+=col('fill','Fill')+`<label>Filled<input type="checkbox" id="p-fillOn" data-k="fillOn"${L.fillOn?' checked':''}></label>`+col('stroke','Outline colour')+num('sw','Outline width',1);
   if(L.type==='image')h+=`<p id="p-dpi"></p>`;
-  return h+row([['wrap','Wrap side'],['fit','Fit inside'],['flipx','Flip H'],['flipy','Flip V'],['dup','Duplicate'],['del','Delete']])}
+  return h+row([['wrap','Wrap face'],['fit','Fit inside'],['flipx','Flip H'],['flipy','Flip V'],['dup','Duplicate'],['del','Delete']])}
 function updateProps(){
   const L=cur();if(!L)return;
   document.querySelectorAll('#props [data-k]').forEach(el=>{if(el===document.activeElement)return;const k=el.dataset.k;if(el.type==='checkbox')el.checked=!!L[k];else el.value=val(L,k)});
   const d=$('#p-dpi'),im=images[L.img];
   if(d&&im){const dpi=Math.round(im.w/(L.w/UPI));d.textContent=dpi<150?`Low resolution: prints at about ${dpi} dpi and may look soft. Scale it down or upload a larger image.`:`Prints at about ${dpi} dpi.`;d.className=dpi<150?'warn':''}}
 function ui(){
-  const s=sh(),L=cur(),n=ly().length,isB=S.side==='back';
+  const s=sh(),L=cur(),n=S.layers.length;
   const simple=V.mode==='simple';document.body.dataset.mode=V.mode;$('#mSimple').setAttribute('aria-pressed',simple);$('#mAdv').setAttribute('aria-pressed',!simple);
-  $('#sum').textContent=`${s.name} shammy, ${s.size}`+(simple?'':` · ${isB?'Back':'Front'}, ${n} layer${n===1?'':'s'}`);
+  $('#sum').textContent=`${s.name} shammy, ${s.size}`+(simple?'':` · ${n} layer${n===1?'':'s'}`);
   $('#undo').disabled=hi<=0;$('#redo').disabled=hi>=hist.length-1;
-  [['#tGrid',V.grid],['#tSnap',V.snap],['#tSafe',V.safe],['#vAuto',V.auto],['#vPlace',V.place],['#vFront',!isB],['#vBack',isB],['#eFront',!isB],['#eBack',isB]].forEach(([q,v])=>$(q).setAttribute('aria-pressed',v));
+  [['#tGrid',V.grid],['#tSnap',V.snap],['#tSafe',V.safe],['#vAuto',V.auto],['#vPlace',V.place]].forEach(([q,v])=>$(q).setAttribute('aria-pressed',v));
   $('#step').value=V.step;cv.classList.toggle('place',V.place);
   document.querySelectorAll('.opts [data-o]').forEach(b=>b.setAttribute('aria-pressed',S[b.dataset.o]===b.dataset.v));
   $('#cFace').value=S.face;$('#cBack').value=S.back;$('#cStitch').value=S.stitch;
-  $('#export').textContent=isB?'Export back print file':'Export front print file';
-  $('#layers').innerHTML=n?ly().slice().reverse().map(l=>`<li class="${l.id===S.sel?'on':''}" data-id="${l.id}"><button data-a="vis" aria-label="Hide layer" aria-pressed="${!l.vis}">${IC.eye}</button><button class="nm" data-a="sel"><i>${TAG[l.type]}</i>${esc(l.name)}</button><button data-a="lock" aria-label="Lock layer" aria-pressed="${l.lock}">${IC.lock}</button><button data-a="up" aria-label="Bring forward">${IC.up}</button><button data-a="down" aria-label="Send backward">${IC.down}</button></li>`).join(''):`<li style="padding:10px;color:var(--mut)">Nothing on the ${isB?'back':'front'} yet. Upload an image or add text.</li>`;
-  const pk=V.mode+S.side+(L?L.id:n?'':'empty');
-  if(propsFor!==pk){propsFor=pk;$('#props').innerHTML=L?propsHTML(L):!n?`<p>The ${isB?'back':'front'} is empty. Upload an image or add text to start.</p>`:simple?'<p>Click a picture or some text on the design to change it, or upload an image to start.</p>':'<p>Select a layer on the board to edit its size, position, colour and blending.</p>'}
+  $('#layers').innerHTML=n?S.layers.slice().reverse().map(l=>`<li class="${l.id===S.sel?'on':''}" data-id="${l.id}"><button data-a="vis" aria-label="Hide layer" aria-pressed="${!l.vis}">${IC.eye}</button><button class="nm" data-a="sel"><i>${TAG[l.type]}</i>${esc(l.name)}</button><button data-a="lock" aria-label="Lock layer" aria-pressed="${l.lock}">${IC.lock}</button><button data-a="up" aria-label="Bring forward">${IC.up}</button><button data-a="down" aria-label="Send backward">${IC.down}</button></li>`).join(''):'<li style="padding:10px;color:var(--mut)">No layers yet. Upload an image or add text.</li>';
+  const pk=V.mode+(L?L.id:0);
+  if(propsFor!==pk){propsFor=pk;$('#props').innerHTML=L?propsHTML(L):simple?'<p>Click a picture or some text on the design to change it, or upload an image to start.</p>':'<p>Select a layer on the board to edit its size, position, colour and blending.</p>'}
   updateProps()}
 let toastT=0;
 function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove('on'),3800)}
@@ -491,13 +483,13 @@ $('#addRect').onclick=()=>add(mk('rect',{name:'Rectangle',w:320,h:160}));
 $('#addEll').onclick=()=>add(mk('ellipse',{name:'Ellipse',w:320,h:320}));
 $('#aWrap').onclick=()=>act('wrap');$('#aFit').onclick=()=>act('fit');$('#aCenter').onclick=()=>act('center');
 const tog=(id,k,f)=>$(id).onclick=()=>{V[k]=!V[k];if(f)f();ui();redraw();save()};
-tog('#tGrid','grid');tog('#tSnap','snap');tog('#tSafe','safe');tog('#vAuto','auto');tog('#vPlace','place',()=>{if(V.place)face()});
+tog('#tGrid','grid');tog('#tSnap','snap');tog('#tSafe','safe');tog('#vAuto','auto');tog('#vPlace','place',()=>{if(V.place)turn(0)});
 $('#step').onchange=e=>{V.step=+e.target.value;redraw();save()};
-$('#vFront').onclick=$('#eFront').onclick=()=>setSide('front');$('#vBack').onclick=$('#eBack').onclick=()=>setSide('back');
+$('#vFront').onclick=()=>{V.auto=false;turn(0);ui()};$('#vBack').onclick=()=>{V.auto=false;V.place=false;turn(Math.PI);ui();redraw()};
 const setMode=m=>{V.mode=m;ui();redraw();save()};$('#mSimple').onclick=()=>setMode('simple');$('#mAdv').onclick=()=>setMode('advanced');
 $('#undo').onclick=()=>go(-1);$('#redo').onclick=()=>go(1);
 $('#cart').onclick=()=>toast('Prototype: checkout is not connected yet. Your design is saved in this browser.');
-$('#layers').addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b)return;const L=ly().find(l=>l.id===b.closest('li').dataset.id),a=b.dataset.a;if(!L)return;
+$('#layers').addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b)return;const L=S.layers.find(l=>l.id===b.closest('li').dataset.id),a=b.dataset.a;if(!L)return;
   if(a==='sel'){S.sel=L.id;ui();redraw();return}
   if(a==='vis')L.vis=!L.vis;else if(a==='lock')L.lock=!L.lock;else{S.sel=L.id;return act(a)}
   commit();redraw()});
@@ -520,8 +512,8 @@ const ro=new ResizeObserver(()=>paintBoard());ro.observe(board);
 
 async function exportPng(){
   const s=sh(),k=300/UPI,c=document.createElement('canvas');c.width=Math.round(s.W*k);c.height=Math.round(s.H*k);
-  const x=c.getContext('2d');x.setTransform(k,0,0,k,0,0);poly(x,PTS);x.clip();paintFace(x,false,S.side);
-  const blob=await new Promise(r=>c.toBlob(r,'image/png')),name=`shammy-${S.shape}-${S.side}-300dpi.png`;
+  const x=c.getContext('2d');x.setTransform(k,0,0,k,0,0);poly(x,PTS);x.clip();paintFace(x,false);
+  const blob=await new Promise(r=>c.toBlob(r,'image/png')),name=`shammy-${S.shape}-300dpi.png`;
   try{if(dl){await dl.save({filename:name,data:blob});toast('Print file saved.')}
     else{const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000)}}
   catch(err){toast(err&&err.code==='declined'?'Export cancelled.':'The file could not be saved here.')}}
@@ -534,13 +526,13 @@ function start(d){
   let data=d&&d.S?d:null;
   if(!data)try{data=JSON.parse(localStorage.getItem(KEY))}catch(_){}
   if(data&&data.S&&SHAPES[data.S.shape]){
-    S=Object.assign(S,data.S);if(S.side!=='back')S.side='front';else yaw+=Math.PI;V=Object.assign(V,data.V,{place:false});if(V.mode!=='advanced')V.mode='simple';
-    Object.entries(data.images||{}).forEach(([id,o])=>{const im=new Image;images[id]={src:o.src,w:1,h:1};im.onload=()=>{Object.assign(images[id],{el:im,w:im.naturalWidth,h:im.naturalHeight});all=true;redraw();updateProps()};im.src=o.src})}
+    S=Object.assign(S,data.S);V=Object.assign(V,data.V,{place:false});if(V.mode!=='advanced')V.mode='simple';
+    Object.entries(data.images||{}).forEach(([id,o])=>{const im=new Image;images[id]={src:o.src,w:1,h:1};im.onload=()=>{Object.assign(images[id],{el:im,w:im.naturalWidth,h:im.naturalHeight});redraw();updateProps()};im.src=o.src})}
   else sample();
   init3d();rebuild();hist=[JSON.stringify(S)];hi=0;ui();
   if(R)requestAnimationFrame(frame);
-  if(document.fonts)Promise.all(every().filter(L=>L.type==='text').map(L=>document.fonts.load(fnt(L)))).then(()=>{every().forEach(L=>L.type==='text'&&fitText(L));hist=[JSON.stringify(S)];hi=0;all=true;redraw();ui()}).catch(()=>{});
-  window.claude?.hot?.snapshot?.(()=>{const im={};every().forEach(L=>{if(L.img&&images[L.img])im[L.img]={src:images[L.img].src}});return JSON.parse(JSON.stringify({S,V,images:im}))})}
+  if(document.fonts)Promise.all(S.layers.filter(L=>L.type==='text').map(L=>document.fonts.load(fnt(L)))).then(()=>{S.layers.forEach(L=>L.type==='text'&&fitText(L));hist=[JSON.stringify(S)];hi=0;redraw();ui()}).catch(()=>{});
+  window.claude?.hot?.snapshot?.(()=>{const im={};S.layers.forEach(L=>{if(L.img&&images[L.img])im[L.img]={src:images[L.img].src}});return JSON.parse(JSON.stringify({S,V,images:im}))})}
 window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
 }
 </script>
