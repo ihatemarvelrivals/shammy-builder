@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Custom shammy builder</title>
-<meta name="claude:search" content="A prototype builder for custom bowling ball shammies. You spin a 3D shammy like a product viewer, pick its shape, finish and colours, then upload images, add text and shapes, and place them with grid snapping in a layer editor. It opens in a simple mode, with an advanced mode for layers, exact sizes and blending. A white product stage sits beside a dark design workspace. Also called a shammy pad customizer or product configurator.">
+<meta name="claude:search" content="A prototype builder for custom bowling ball shammies. You spin a 3D shammy like a product viewer, pick its shape and colours, then upload images, add text and shapes, and place them with grid snapping in a layer editor. It opens in a simple mode, with an advanced mode for layers, exact sizes and blending. A white product stage sits beside a dark design workspace. Also called a shammy pad customizer or product configurator.">
 <link href="https://fonts.googleapis.com/css2?family=Anton&family=Barlow+Condensed:wght@700&family=Bebas+Neue&family=Orbitron:wght@700&family=Oswald:wght@700&family=Pacifico&family=Permanent+Marker&family=Roboto:wght@400;500;700&display=swap" rel="stylesheet">
 <style>
 :root{color-scheme:light dark;--stage:light-dark(#fff,#1b1d21);--stage2:light-dark(#e6e4df,#0d0e10);--ink:light-dark(#0f1114,#eceef2);--soft:light-dark(#5b616b,#a3a9b4);--rule:light-dark(#d9d7d2,#33373e);--chip:light-dark(#f1efeb,#272a30);--blue:#2349e8;--hot:#ff5a1f;--ws:#15171a;--panel:#1e2125;--line:#33373e;--txt:#e9ebef;--mut:#9aa1ad}
@@ -36,7 +36,12 @@ main{display:grid;grid-template-columns:minmax(0,1fr)}
 .opts b{flex:0 0 104px;font-size:15px}
 .sw{min-height:34px;width:34px;padding:0;border-radius:50%;border:2px solid var(--rule)}
 .sw[aria-pressed=true]{outline:3px solid var(--blue);outline-offset:2px;border-color:var(--stage)}
-input[type=color]{width:40px;height:34px;padding:0;border:1px solid var(--rule);border-radius:8px;background:none}
+input[type=color]{cursor:pointer;width:40px;height:34px;padding:0;border:1px solid var(--rule);border-radius:8px;background:none}
+.cc{display:inline-flex;align-items:center;gap:7px;min-height:34px;padding:0 13px 0 4px;border:1px solid var(--rule);border-radius:99px;background:var(--chip);font-size:15px;font-weight:500;cursor:pointer}
+.cc.on{outline:3px solid var(--blue);outline-offset:2px;border-color:var(--stage)}
+.cc input[type=color]{appearance:none;width:26px;height:26px;border:0;border-radius:50%}
+.cc input::-webkit-color-swatch-wrapper{padding:0}.cc input::-webkit-color-swatch{border:1px solid var(--rule);border-radius:50%}.cc input::-moz-color-swatch{border:1px solid var(--rule);border-radius:50%}
+.cc:not(.on) input::-webkit-color-swatch{background-image:conic-gradient(red,#ff0,lime,aqua,blue,#f0f,red)}.cc:not(.on) input::-moz-color-swatch{background-image:conic-gradient(red,#ff0,lime,aqua,blue,#f0f,red)}
 .ed{color-scheme:dark;background:var(--ws);color:var(--txt);display:flex;flex-direction:column}
 .ed button,.ed select,.ed input,.ed textarea{background:var(--panel);border:1px solid var(--line);color:var(--txt);border-radius:8px}
 .ed button[aria-pressed=true]{background:var(--txt);color:var(--ws);border-color:var(--txt)}
@@ -71,7 +76,7 @@ svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-l
 .note{margin:0;padding:8px 12px;font-size:14px;color:var(--mut);border-top:1px solid var(--line)}
 #toast{position:fixed;left:50%;bottom:20px;translate:-50% 0;max-width:min(92vw,520px);padding:10px 16px;border-radius:10px;background:#0f1114;color:#fff;border:1px solid #444;opacity:0;pointer-events:none;transition:opacity .2s;z-index:9}
 #toast.on{opacity:1}
-@media(pointer:coarse){button{min-height:44px}}
+@media(pointer:coarse){button,.cc{min-height:44px}}
 @media(max-width:600px){h1{flex:1 1 auto;font-size:26px}header p{display:none}header button{padding:0 10px}}
 @media(min-width:1000px){html,body{height:100%}body{display:flex;flex-direction:column;overflow:hidden}main{flex:1;min-height:0;grid-template-columns:minmax(0,5fr) minmax(0,7fr)}.stage,.ed{min-height:0;overflow:auto}.view{min-height:340px}.work{flex:1 0 auto}.bw{min-height:max(360px,52vh)}}
 @media(min-width:1400px){.work{grid-template-columns:minmax(0,1fr) 300px}.side{border-top:0;border-left:1px solid var(--line);grid-template-columns:minmax(0,1fr);overflow:auto}.work{flex:1 1 0}.bw{min-height:0}.ed{overflow:hidden}}
@@ -105,10 +110,9 @@ svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-l
     </div>
     <div class="opts">
       <div><b>Shape</b><span id="oShape"></span></div>
-      <div><b>Face finish</b><span id="oFinish"></span></div>
-      <div><b>Face colour</b><span id="oFace"></span><input type="color" class="adv" id="cFace" aria-label="Custom face colour"></div>
-      <div><b>Suede back</b><span id="oBack"></span><input type="color" class="adv" id="cBack" aria-label="Custom suede colour"></div>
-      <div><b>Stitching</b><span id="oStitch"></span><input type="color" class="adv" id="cStitch" aria-label="Custom stitching colour"></div>
+      <div><b>Face colour</b><span id="oFace"></span><label class="cc"><input type="color" id="cFace" aria-label="Custom face colour">Custom</label></div>
+      <div><b>Suede back</b><span id="oBack"></span><label class="cc"><input type="color" id="cBack" aria-label="Custom suede colour">Custom</label></div>
+      <div><b>Stitching</b><span id="oStitch"></span><label class="cc"><input type="color" id="cStitch" aria-label="Custom stitching colour">Custom</label></div>
     </div>
   </section>
   <section class="ed" aria-label="Design editor">
@@ -172,7 +176,7 @@ const FONTS=['Anton','Barlow Condensed','Bebas Neue','Orbitron','Oswald','Pacifi
 const WT={'Barlow Condensed':700,Orbitron:700,Oswald:700};
 const BLENDS=[['source-over','Normal'],['multiply','Multiply'],['screen','Screen'],['overlay','Overlay'],['lighten','Lighten'],['darken','Darken']];
 const PAL={face:['#14161b','#ffffff','#2349e8','#0e7c86','#7a1626','#e2262b','#f2b90f'],back:['#14161b','#1c2f8f','#0e7c86','#7a1626','#6b6f76','#c9b79a'],stitch:['#19b5ff','#39e58c','#ffffff','#14161b','#ff5a1f','#f2c230']};
-let S={uid:0,shape:'round',finish:'leather',face:'#14161b',back:'#14161b',stitch:'#19b5ff',layers:[],sel:null};
+let S={uid:0,shape:'round',face:'#14161b',back:'#14161b',stitch:'#19b5ff',layers:[],sel:null};
 const EZ={grid:true,snap:true,step:.25,safe:true},E=()=>V.mode==='simple'?EZ:V;
 let V={mode:'simple',grid:true,snap:true,step:.5,safe:true,place:false,auto:!matchMedia('(prefers-reduced-motion:reduce)').matches};
 const images={};
@@ -262,7 +266,7 @@ function redraw(){if(raf)return;raf=requestAnimationFrame(()=>{raf=0;
 // ---------- 3D viewer ----------
 const cv=$('#view');
 let R=null,scene,cam,grp,front,back,edge,tex=null,mFront,mBack,mEdge,grain,suede,shadow,rc,dirty=true;
-let yaw=-.55,pitch=.1,vy=0,ty=null,sd=null,last=0,vw=0,vh=0;
+let yaw=-.55,vy=0,ty=null,sd=null,last=0,vw=0,vh=0;
 function noise(lo){const c=document.createElement('canvas');c.width=c.height=512;const x=c.getContext('2d'),d=x.createImageData(512,512);
   for(let i=0;i<d.data.length;i+=4){d.data[i]=d.data[i+1]=d.data[i+2]=lo+Math.random()*(255-lo);d.data[i+3]=255}
   x.putImageData(d,0,0);const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(2,2);return t}
@@ -310,27 +314,27 @@ function fitCam(){if(!R)return;const s=sh(),t=Math.tan(cam.fov*Math.PI/360);cam.
 function skin(){
   if(!R)return;const col=h=>new THREE.Color(h).convertSRGBToLinear();
   mBack.color=col(S.back);mEdge.color=col(S.back);
-  const su=S.finish==='suede';mFront.roughness=su?1:.58;mFront.bumpMap=su?suede:grain;mFront.bumpScale=su?.006:.002;dirty=true}
+  dirty=true}
 function frame(t){
   requestAnimationFrame(frame);const dt=Math.min(.05,(t-last)/1000||0);last=t;
   const w=cv.clientWidth,h=cv.clientHeight;if(w&&h&&(w!==vw||h!==vh)){vw=w;vh=h;R.setSize(w,h,false);cam.aspect=w/h;fitCam()}
   if(!sd||sd.edit){
-    if(ty!=null){const f=Math.min(1,dt*8);yaw+=(ty-yaw)*f;pitch+=-pitch*f;if(Math.abs(ty-yaw)<.003){yaw=ty;pitch=0;ty=null}dirty=true}
-    else{if(V.auto&&!V.place){vy+=(.6-vy)*Math.min(1,dt*1.2);pitch+=(.1-pitch)*Math.min(1,dt)}else vy*=Math.pow(.04,dt);
+    if(ty!=null){const f=Math.min(1,dt*8);yaw+=(ty-yaw)*f;if(Math.abs(ty-yaw)<.003){yaw=ty;ty=null}dirty=true}
+    else{if(V.auto&&!V.place)vy+=(.6-vy)*Math.min(1,dt*1.2);else vy*=Math.pow(.04,dt);
       if(Math.abs(vy)>.002){yaw+=vy*dt;dirty=true}}}
   if(!dirty)return;dirty=false;
-  grp.rotation.set(pitch,yaw,0);shadow.scale.set(sh().W*K*(.22+.95*Math.abs(Math.cos(yaw))),.6,1);R.render(scene,cam)}
+  grp.rotation.set(0,yaw,0);shadow.scale.set(sh().W*K*(.22+.95*Math.abs(Math.cos(yaw))),.6,1);R.render(scene,cam)}
 function turn(base){ty=base+Math.round((yaw-base)/TAU)*TAU;vy=0}
 function ray(e){const r=cv.getBoundingClientRect();rc.setFromCamera({x:(e.clientX-r.left)/r.width*2-1,y:1-(e.clientY-r.top)/r.height*2},cam);
   const h=rc.intersectObject(front)[0];return h&&h.uv?[h.uv.x*sh().W,(1-h.uv.y)*sh().H]:null}
 cv.addEventListener('pointerdown',e=>{
   if(!R)return;cv.setPointerCapture(e.pointerId);$('#hint').hidden=true;
   if(V.place){const p=ray(e);if(p&&edDown(p,px3())){sd={edit:1};return}}
-  sd={x:e.clientX,y:e.clientY,t:performance.now()};ty=null;vy=0;cv.style.cursor='grabbing'});
+  sd={x:e.clientX,t:performance.now()};ty=null;vy=0;cv.style.cursor='grabbing'});
 cv.addEventListener('pointermove',e=>{
   if(!sd)return;if(sd.edit){const p=ray(e);if(p)edMove(p,e);return}
-  const dx=e.clientX-sd.x,dy=e.clientY-sd.y,now=performance.now(),dt=Math.max(8,now-sd.t)/1000;
-  yaw+=dx*.011;pitch=clamp(pitch+dy*.007,-1.1,1.1);vy=clamp(dx*.011/dt*.6+vy*.4,-12,12);sd.x=e.clientX;sd.y=e.clientY;sd.t=now;dirty=true});
+  const dx=e.clientX-sd.x,now=performance.now(),dt=Math.max(8,now-sd.t)/1000;
+  yaw+=dx*.011;vy=clamp(dx*.011/dt*.6+vy*.4,-12,12);sd.x=e.clientX;sd.t=now;dirty=true});
 const spinEnd=()=>{if(!sd)return;if(sd.edit)edUp();else if(performance.now()-sd.t>120)vy=0;sd=null;cv.style.cursor=''};
 cv.addEventListener('pointerup',spinEnd);cv.addEventListener('pointercancel',spinEnd);
 
@@ -454,6 +458,10 @@ function updateProps(){
   document.querySelectorAll('#props [data-k]').forEach(el=>{if(el===document.activeElement)return;const k=el.dataset.k;if(el.type==='checkbox')el.checked=!!L[k];else el.value=val(L,k)});
   const d=$('#p-dpi'),im=images[L.img];
   if(d&&im){const dpi=Math.round(im.w/(L.w/UPI));d.textContent=dpi<150?`Low resolution: prints at about ${dpi} dpi and may look soft. Scale it down or upload a larger image.`:`Prints at about ${dpi} dpi.`;d.className=dpi<150?'warn':''}}
+const PICK=[['#cFace','face'],['#cBack','back'],['#cStitch','stitch']];
+function marks(){
+  document.querySelectorAll('.opts [data-o]').forEach(b=>b.setAttribute('aria-pressed',S[b.dataset.o]===b.dataset.v));
+  PICK.forEach(([q,k])=>{$(q).value=S[k];$(q).parentNode.classList.toggle('on',!PAL[k].includes(S[k]))})}
 function ui(){
   const s=sh(),L=cur(),n=S.layers.length;
   const simple=V.mode==='simple';document.body.dataset.mode=V.mode;$('#mSimple').setAttribute('aria-pressed',simple);$('#mAdv').setAttribute('aria-pressed',!simple);
@@ -461,8 +469,7 @@ function ui(){
   $('#undo').disabled=hi<=0;$('#redo').disabled=hi>=hist.length-1;
   [['#tGrid',V.grid],['#tSnap',V.snap],['#tSafe',V.safe],['#vAuto',V.auto],['#vPlace',V.place]].forEach(([q,v])=>$(q).setAttribute('aria-pressed',v));
   $('#step').value=V.step;cv.classList.toggle('place',V.place);
-  document.querySelectorAll('.opts [data-o]').forEach(b=>b.setAttribute('aria-pressed',S[b.dataset.o]===b.dataset.v));
-  $('#cFace').value=S.face;$('#cBack').value=S.back;$('#cStitch').value=S.stitch;
+  marks();
   $('#layers').innerHTML=n?S.layers.slice().reverse().map(l=>`<li class="${l.id===S.sel?'on':''}" data-id="${l.id}"><button data-a="vis" aria-label="Hide layer" aria-pressed="${!l.vis}">${IC.eye}</button><button class="nm" data-a="sel"><i>${TAG[l.type]}</i>${esc(l.name)}</button><button data-a="lock" aria-label="Lock layer" aria-pressed="${l.lock}">${IC.lock}</button><button data-a="up" aria-label="Bring forward">${IC.up}</button><button data-a="down" aria-label="Send backward">${IC.down}</button></li>`).join(''):'<li style="padding:10px;color:var(--mut)">No layers yet. Upload an image or add text.</li>';
   const pk=V.mode+(L?L.id:0);
   if(propsFor!==pk){propsFor=pk;$('#props').innerHTML=L?propsHTML(L):simple?'<p>Click a picture or some text on the design to change it, or upload an image to start.</p>':'<p>Select a layer on the board to edit its size, position, colour and blending.</p>'}
@@ -472,10 +479,10 @@ function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('on');clea
 
 // ---------- wiring ----------
 const seg=(id,key,list)=>$(id).innerHTML=list.map(([v,n])=>`<button data-o="${key}" data-v="${v}">${n}</button>`).join(' ');
-seg('#oShape','shape',Object.entries(SHAPES).map(([k,s])=>[k,s.name]));seg('#oFinish','finish',[['leather','Smooth leather'],['suede','Suede']]);
+seg('#oShape','shape',Object.entries(SHAPES).map(([k,s])=>[k,s.name]));
 [['#oFace','face'],['#oBack','back'],['#oStitch','stitch']].forEach(([id,k])=>$(id).innerHTML=PAL[k].map(c=>`<button class="sw" data-o="${k}" data-v="${c}" style="background:${c}" aria-label="${k} colour ${c}"></button>`).join(' '));
 $('.opts').addEventListener('click',e=>{const b=e.target.closest('[data-o]');if(!b)return;const k=b.dataset.o;if(k==='shape')return setShape(b.dataset.v);S[k]=b.dataset.v;skin();redraw();commit()});
-[['#cFace','face'],['#cBack','back'],['#cStitch','stitch']].forEach(([id,k])=>{$(id).addEventListener('input',e=>{S[k]=e.target.value;skin();redraw()});$(id).addEventListener('change',commit)});
+PICK.forEach(([id,k])=>{$(id).addEventListener('input',e=>{S[k]=e.target.value;skin();redraw();marks()});$(id).addEventListener('change',commit)});
 $('#addImg').onclick=()=>$('#file').click();
 $('#file').onchange=e=>{[...e.target.files].forEach(addFile);e.target.value=''};
 $('#addText').onclick=()=>add(mk('text',{name:'Text'}));
@@ -526,7 +533,7 @@ function start(d){
   let data=d&&d.S?d:null;
   if(!data)try{data=JSON.parse(localStorage.getItem(KEY))}catch(_){}
   if(data&&data.S&&SHAPES[data.S.shape]){
-    S=Object.assign(S,data.S);V=Object.assign(V,data.V,{place:false});if(V.mode!=='advanced')V.mode='simple';
+    S=Object.assign(S,data.S);delete S.finish;V=Object.assign(V,data.V,{place:false});if(V.mode!=='advanced')V.mode='simple';
     Object.entries(data.images||{}).forEach(([id,o])=>{const im=new Image;images[id]={src:o.src,w:1,h:1};im.onload=()=>{Object.assign(images[id],{el:im,w:im.naturalWidth,h:im.naturalHeight});redraw();updateProps()};im.src=o.src})}
   else sample();
   init3d();rebuild();hist=[JSON.stringify(S)];hi=0;ui();
